@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>수인 관찰 보고서 (Complete)</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+<script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+
+<style>
+    :root {
+        --bg-color: #f0f2f5;
+        --paper-color: #ffffff;
+        --text-main: #1a1a1a;
+        --text-sub: #555;
+        --accent: #2d3436;
+        --line-color: #e0e0e0;
+        --highlight: #f8f9fa;
+        --font-kr: 'Noto Sans KR', sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+        font-family: var(--font-kr);
+        background-color: var(--bg-color);
+        color: var(--text-main);
+        display: flex; justify-content: center; padding: 40px; min-height: 100vh;
+    }
+
+    .container {
+        display: flex; gap: 40px; width: 100%; max-width: 1600px; align-items: flex-start;
+    }
+
+    /* 컨트롤 패널 */
+    .controls {
+        flex: 1; min-width: 350px; position: sticky; top: 20px;
+        display: flex; flex-direction: column; gap: 20px;
+    }
+    .panel {
+        background: #fff; padding: 25px; border-radius: 12px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+    }
+    h2 { font-size: 1.1rem; margin-bottom: 15px; border-bottom: 2px solid var(--accent); display: inline-block; padding-bottom: 5px; }
+    
+    textarea {
+        width: 100%; height: 300px; padding: 15px;
+        border: 1px solid #ddd; border-radius: 8px;
+        font-size: 0.9rem; line-height: 1.6; resize: vertical;
+        background: #fafafa; font-family: var(--font-kr);
+    }
+    textarea:focus { outline: none; border-color: var(--text-main); background: #fff; }
+
+    .btn-group { display: flex; gap: 10px; margin-top: 15px; }
+    .btn {
+        flex: 1; padding: 14px; border: none; border-radius: 8px;
+        font-size: 1rem; font-weight: 700; cursor: pointer;
+        transition: 0.2s; color: white;
+    }
+    .btn-dark { background: var(--accent); }
+    .btn-dark:hover { background: #000; }
+    .btn-copy { background: #95a5a6; font-size: 0.9rem; padding: 10px; width: 100%; margin-top: 0; }
+    
+    .file-upload {
+        border: 2px dashed #ddd; padding: 20px; text-align: center;
+        border-radius: 8px; cursor: pointer; margin-top: 15px; color: #888; transition: 0.2s;
+    }
+    .file-upload:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* --- 리포트 미리보기 --- */
+    .preview-area {
+        flex: 2; display: flex; justify-content: center;
+    }
+
+    #report-paper {
+        width: 900px; min-height: 1400px; background: var(--paper-color);
+        box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+        display: flex; flex-direction: column;
+        border: 1px solid #ddd;
+    }
+
+    /* 1. 헤더 */
+    .report-header {
+        padding: 40px 50px; border-bottom: 2px solid var(--text-main);
+        display: flex; justify-content: space-between; align-items: flex-end;
+    }
+    .header-title h1 {
+        font-size: 2.5rem; font-weight: 900; letter-spacing: -1px; line-height: 1; margin-bottom: 5px;
+    }
+    .header-title span { font-size: 1rem; font-weight: 500; color: var(--text-sub); }
+    .header-meta { text-align: right; font-size: 0.9rem; color: var(--text-sub); }
+    .header-meta b { color: var(--text-main); }
+
+    /* 2. 프로필 그리드 */
+    .profile-grid {
+        display: grid; grid-template-columns: 300px 1fr;
+        border-bottom: 1px solid var(--line-color);
+    }
+    .photo-area {
+        padding: 30px; border-right: 1px solid var(--line-color);
+        display: flex; flex-direction: column; align-items: center;
+    }
+    .photo-frame {
+        width: 100%; aspect-ratio: 3/4; background: #f0f0f0;
+        display: flex; align-items: center; justify-content: center;
+        overflow: hidden; border: 1px solid #ddd; position: relative;
+    }
+    .photo-frame img { width: 100%; height: 100%; object-fit: cover; display: none; }
+    .photo-placeholder { color: #aaa; font-size: 0.9rem; text-align: center; }
+    
+    .basic-info-area { padding: 30px; display: flex; flex-direction: column; justify-content: center; }
+    .name-display {
+        font-size: 2.5rem; font-weight: 800; margin-bottom: 20px; text-transform: uppercase;
+    }
+    
+    .info-row { display: flex; border-bottom: 1px solid var(--line-color); padding: 12px 0; }
+    .info-row:last-child { border-bottom: none; }
+    .info-label { width: 100px; font-weight: 700; color: var(--text-sub); font-size: 0.95rem; }
+    .info-val { flex: 1; font-weight: 500; }
+
+    .taxonomy-box {
+        margin-top: 20px; background: var(--highlight); padding: 15px;
+        border-left: 4px solid var(--accent);
+        font-size: 0.9rem; line-height: 1.6; color: #444; white-space: pre-wrap;
+    }
+
+    /* 3. 데이터 그리드 */
+    .data-grid { display: grid; grid-template-columns: 1fr 1fr; }
+    .data-col { padding: 30px; }
+    .data-col:first-child { border-right: 1px solid var(--line-color); }
+
+    .section-block { margin-bottom: 35px; }
+    .section-head {
+        font-size: 1rem; font-weight: 800; color: var(--text-main); margin-bottom: 12px;
+        display: flex; align-items: center; gap: 8px; border-bottom: 2px solid #eee; padding-bottom: 5px;
+    }
+    .section-head::before { content: ''; width: 6px; height: 16px; background: var(--accent); display: inline-block; }
+
+    .report-list { list-style: none; padding: 0; }
+    .report-list li {
+        position: relative; padding-left: 15px; margin-bottom: 6px;
+        font-size: 0.95rem; line-height: 1.5;
+    }
+    .report-list li::before { content: '•'; position: absolute; left: 0; color: var(--accent); font-weight: bold; }
+
+    .text-content { font-size: 0.95rem; line-height: 1.6; white-space: pre-wrap; text-align: justify; color: #333; }
+
+    /* 신체 접촉 가이드 스타일 */
+    .touch-guide {
+        background: #fff; border: 1px solid #eee; padding: 12px; border-radius: 6px; margin-bottom: 10px;
+    }
+    .touch-label { font-weight: 700; font-size: 0.9rem; margin-bottom: 5px; display: block; }
+    .touch-ok { color: #27ae60; }
+    .touch-no { color: #e74c3c; }
+
+    /* 4. 하단 섹션 */
+    .footer-section {
+        border-top: 2px solid var(--text-main); padding: 40px 50px;
+        background: var(--highlight);
+    }
+    
+    .mistake-list li { margin-bottom: 8px; color: #444; }
+    .mistake-list li::before { content: '!'; color: #e74c3c; margin-right: 5px; font-weight: 900; font-family: monospace; }
+
+    .caution-box {
+        background: #fff0f0; border: 1px solid #ffcccc; padding: 15px; border-radius: 8px; margin-bottom: 15px;
+    }
+    .caution-title { color: #c0392b; font-weight: 700; margin-bottom: 8px; display: flex; align-items: center; gap: 5px; }
+
+    .repair-box {
+        background: #eaf4ff; border: 1px solid #cce5ff; padding: 15px; border-radius: 8px; margin-bottom: 30px;
+    }
+    .repair-title { color: #0056b3; font-weight: 700; margin-bottom: 8px; display: flex; align-items: center; gap: 5px; }
+    
+    .repair-list li::before { content: '🔧'; font-size: 0.8rem; margin-right: 5px; }
+
+</style>
+</head>
+<body>
+
+<div class="container">
+    <div class="controls">
+        <div class="panel">
+            <h2>🤖 프롬프트 복사</h2>
+            <textarea id="ai-prompt" readonly style="height:150px; margin-bottom:10px;">
+[ooc:잠시 RP 중단. {{char}}가 수인으로 변했다. {{char}}는 의연한 태도로 {{user}}에게 {{char}} 수인 버전 사용설명서를 숙지하라며 건네주었다. {{char}}가 작성한 사용설명서를 다음 양식을 준수하여 출력한다. 단, 양식 분류와 해당하는 답변만 출력하며 별도의 서술은 금지한다. 더불어 html과 마크다운 형식을 사용하지 않는다.
+
+<이름>
+<성별>
+<나이>
+<분류> 계, 목, 과, 속, 종 출력
+<층> 경종, 중종, 중간종
+<서식지>
+<선호 장난감>
+<선호 간식>
+<선호 놀이>
+<잠자리 습성>
+<습성>
+<경쟁 방식>
+<천적>
+<반려와 마킹 방법>
+<선호 스킨십 부위>
+<절대 만지면 안 되는 곳>
+<기분 상태별 꼬리/귀 언어>
+<털갈이/계절적 특이사항>
+<귀와 꼬리를 숨기는 방법> 숨기는 방법과 숨기지 못할 때 취하는 행동 서술
+<{{char}}가 수인일 때 한 엉뚱한 실수 목록표>
+<취급 주의사항>
+<고장 났을 때 대처법>]</textarea>
+            <button class="btn btn-copy" onclick="copyPrompt()">📋 프롬프트 복사</button>
+        </div>
+
+        <div class="panel">
+            <h2>📥 데이터 입력</h2>
+            <textarea id="raw-input" placeholder="AI가 생성한 내용을 여기에 통째로 붙여넣으세요."></textarea>
+            
+            <div class="file-upload" onclick="document.getElementById('img-upload').click()">
+                📸 수인 사진 업로드
+                <input type="file" id="img-upload" accept="image/*" style="display:none" onchange="handleImg(event)">
+            </div>
+
+            <div class="btn-group">
+                <button class="btn btn-dark" onclick="parseInput()">📝 보고서 작성</button>
+                <button class="btn" style="background:#27ae60;" onclick="saveImage()">💾 이미지 저장</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="preview-area">
+        <div id="report-paper">
+            
+            <div class="report-header">
+                <div class="header-title">
+                    <h1>수인 관찰 보고서</h1>
+                    <span>Beastkin Observation & Manual</span>
+                </div>
+                <div class="header-meta">
+                    <div>문서번호: <b>BK-2025-001</b></div>
+                    <div>작성일자: <b id="today-date">2025.11.26</b></div>
+                </div>
+            </div>
+
+            <div class="profile-grid">
+                <div class="photo-area">
+                    <div class="photo-frame">
+                        <img id="view-img" src="">
+                        <div class="photo-placeholder" id="img-placeholder">
+                            사진<br>첨부
+                        </div>
+                    </div>
+                </div>
+                <div class="basic-info-area">
+                    <div class="name-display" id="p-name">UNKNOWN</div>
+                    
+                    <div class="info-row">
+                        <div class="info-label">나이 / 성별</div>
+                        <div class="info-val"><span id="p-age">-</span> / <span id="p-sex">-</span></div>
+                    </div>
+                    <div class="info-row">
+                        <div class="info-label">등 급</div>
+                        <div class="info-val" id="p-grade">-</div>
+                    </div>
+                    <div class="info-row">
+                        <div class="info-label">서 식 지</div>
+                        <div class="info-val" id="p-habitat">-</div>
+                    </div>
+
+                    <div class="taxonomy-box" id="p-class">
+                        분류 정보가 없습니다.
+                    </div>
+                </div>
+            </div>
+
+            <div class="data-grid">
+                <div class="data-col">
+                    <div class="section-block">
+                        <div class="section-head">기호 및 취향 (Preferences)</div>
+                        <div style="margin-bottom:8px;"><b>장난감:</b> <span id="p-toy">-</span></div>
+                        <div style="margin-bottom:8px;"><b>간 식:</b> <span id="p-snack">-</span></div>
+                        <div><b>놀 이:</b> <span id="p-play">-</span></div>
+                    </div>
+
+                    <div class="section-block">
+                        <div class="section-head">신체 접촉 가이드 (Physical Interaction)</div>
+                        <div class="touch-guide">
+                            <span class="touch-label touch-ok">⭕ 선호 부위</span>
+                            <span id="p-touch-yes">-</span>
+                        </div>
+                        <div class="touch-guide" style="border-color:#ffcccc; background:#fff5f5;">
+                            <span class="touch-label touch-no">❌ 절대 금지 부위</span>
+                            <span id="p-touch-no">-</span>
+                        </div>
+                    </div>
+
+                    <div class="section-block">
+                        <div class="section-head">수면 및 일반 습성</div>
+                        <div style="margin-bottom:10px;"><b>잠자리:</b> <span id="p-sleep">-</span></div>
+                        <div class="text-content" id="p-habit">-</div>
+                    </div>
+                    
+                    <div class="section-block">
+                        <div class="section-head">생체 리듬 (Cycle & Season)</div>
+                        <div class="text-content" id="p-season">-</div>
+                    </div>
+                </div>
+
+                <div class="data-col">
+                    <div class="section-block">
+                        <div class="section-head">사회적 행동</div>
+                        <div style="margin-bottom:8px;"><b>경쟁 방식:</b> <span id="p-comp">-</span></div>
+                        <div style="margin-bottom:8px;"><b>천 적:</b> <span id="p-enemy">-</span></div>
+                        <div><b>마킹 방법:</b> <span id="p-mark">-</span></div>
+                    </div>
+
+                    <div class="section-block">
+                        <div class="section-head">비언어적 표현 (Body Language)</div>
+                        <div class="text-content" id="p-body-lang">-</div>
+                    </div>
+
+                    <div class="section-block">
+                        <div class="section-head">은신 능력 (귀/꼬리)</div>
+                        <div class="text-content" id="p-hide">-</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="footer-section">
+                <div class="caution-box">
+                    <div class="caution-title"><i class="fas fa-exclamation-triangle"></i> 취급 주의사항</div>
+                    <ul class="report-list" id="p-caution">
+                        <li>데이터 없음</li>
+                    </ul>
+                </div>
+
+                <div class="repair-box">
+                    <div class="repair-title"><i class="fas fa-tools"></i> 긴급 수리 매뉴얼 (Troubleshooting)</div>
+                    <ul class="report-list repair-list" id="p-repair">
+                        <li>데이터 없음</li>
+                    </ul>
+                </div>
+
+                <div class="section-head">⚠️ 엉뚱한 실수 기록 (Mistakes Log)</div>
+                <ul class="report-list mistake-list" id="p-mistakes">
+                    <li>데이터 없음</li>
+                </ul>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById('today-date').innerText = new Date().toLocaleDateString();
+
+    function copyPrompt() {
+        document.getElementById('ai-prompt').select();
+        document.execCommand('copy');
+        alert('프롬프트 복사 완료!');
+    }
+
+    function parseInput() {
+        const input = document.getElementById('raw-input').value;
+        const data = {};
+        
+        const lines = input.split('\n');
+        let currentKey = null;
+
+        lines.forEach(line => {
+            const trimLine = line.trim();
+            const match = trimLine.match(/^<([^>]+)>(.*)/);
+            
+            if (match) {
+                currentKey = match[1].trim();
+                data[currentKey] = match[2].trim();
+            } else {
+                if (currentKey && trimLine !== "") {
+                    data[currentKey] += '\n' + trimLine;
+                }
+            }
+        });
+
+        // 데이터 매핑
+        setText('p-name', data['이름']);
+        setText('p-age', data['나이']);
+        setText('p-sex', data['성별']);
+        setText('p-grade', data['층']);
+        setText('p-habitat', data['서식지']);
+        
+        if(data['분류']) {
+            const taxonomy = data['분류'].replace(/[,/]/g, '\n').trim();
+            document.getElementById('p-class').innerText = taxonomy;
+        }
+
+        setText('p-toy', data['선호 장난감']);
+        setText('p-snack', data['선호 간식']);
+        setText('p-play', data['선호 놀이']);
+        setText('p-sleep', data['잠자리 습성']);
+        setText('p-habit', data['습성']);
+        
+        // 신규 항목 매핑
+        setText('p-touch-yes', data['선호 스킨십 부위']);
+        setText('p-touch-no', data['절대 만지면 안 되는 곳']);
+        setText('p-body-lang', data['기분 상태별 꼬리/귀 언어']);
+        setText('p-season', data['털갈이/계절적 특이사항']);
+
+        setText('p-comp', data['경쟁 방식']);
+        setText('p-enemy', data['천적']);
+        setText('p-mark', data['반려와 마킹 방법']);
+        setText('p-hide', data['귀와 꼬리를 숨기는 방법']);
+
+        // 리스트형 데이터 파싱
+        const mistakeKey = Object.keys(data).find(k => k.includes('실수')) || '실수';
+        
+        renderList(data[mistakeKey], 'p-mistakes');
+        renderList(data['취급 주의사항'], 'p-caution');
+        renderList(data['고장 났을 때 대처법'], 'p-repair');
+    }
+
+    function setText(id, val) {
+        if(val) document.getElementById(id).innerText = val;
+    }
+
+    function renderList(rawText, elementId) {
+        const listEl = document.getElementById(elementId);
+        listEl.innerHTML = '';
+        if (!rawText) return;
+
+        let items = rawText.split(/\n|,\s*(?![^()]*\))/);
+
+        items.forEach(item => {
+            let cleanItem = item.replace(/^[\d\-\.\*\•\s]+/, '').trim();
+            if(cleanItem) {
+                const li = document.createElement('li');
+                li.innerText = cleanItem;
+                listEl.appendChild(li);
+            }
+        });
+    }
+
+    function handleImg(event) {
+        const file = event.target.files[0];
+        if(file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('view-img').src = e.target.result;
+                document.getElementById('view-img').style.display = 'block';
+                document.getElementById('img-placeholder').style.display = 'none';
+            }
+            reader.readAsDataURL(file);
+        }
+    }
+
+    function saveImage() {
+        const element = document.getElementById('report-paper');
+        html2canvas(element, { scale: 2 }).then(canvas => {
+            const link = document.createElement('a');
+            link.download = 'beastkin_report_full.png';
+            link.href = canvas.toDataURL();
+            link.click();
+        });
+    }
+</script>
+
+</body>
+</html>
